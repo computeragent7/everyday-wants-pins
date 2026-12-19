@@ -204,3 +204,33 @@ def make_idea_pin(photo, label, head, out, style="A", cta=None):
         img.paste(p, (60, top), m)
     img.save(out, "JPEG", quality=88, optimize=True)
     return out
+
+
+# TikTok "pick one" photo carousel (Dec 19 2026): cover + 4 numbered photo slides, 1080x1920
+TW, TH = 1080, 1920
+def make_pickone(photos, title, out_prefix, label="PICK ONE"):
+    """photos: list of 4 image paths. Returns list of 5 jpg paths: cover + slides 1-4."""
+    setup()
+    outs = []
+    # cover: 2x2 grid of the 4 photos with numbers + title card
+    cov = Image.new("RGB", (TW, TH), CREAM); d = ImageDraw.Draw(cov)
+    lab = _font("sans.ttf", 30, 700); numf = _font("sans.ttf", 64, 800)
+    gx, gy, gap = 40, 560, 16; cw = (TW - 2*gx - gap)//2; ch = (TH - gy - 60 - gap)//2
+    for i, p in enumerate(photos[:4]):
+        im = ImageOps.fit(Image.open(p).convert("RGB"), (cw, ch), centering=(0.5, 0.5))
+        x = gx + (i % 2)*(cw+gap); y = gy + (i//2)*(ch+gap)
+        m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle([0,0,*im.size], 24, fill=255)
+        cov.paste(im, (x, y), m)
+        d.ellipse([x+20, y+20, x+120, y+120], fill=CREAM)
+        d.text((x+70, y+70), str(i+1), font=numf, fill=INK, anchor="mm")
+    d.text((TW/2, 120), " ".join(label.upper()), font=lab, fill=GREEN, anchor="mt")
+    hf, lines, size = _fit_head_v1(d, title, TW-140, 92, 60)
+    y = 190; lh = int(size*1.1)
+    for l in lines: d.text((TW/2, y), l, font=hf, fill=INK, anchor="mt"); y += lh
+    p0 = out_prefix + "-0.jpg"; cov.save(p0, "JPEG", quality=88); outs.append(p0)
+    for i, p in enumerate(photos[:4]):
+        im = ImageOps.fit(Image.open(p).convert("RGB"), (TW, TH), centering=(0.5, 0.5)); d = ImageDraw.Draw(im)
+        d.ellipse([TW/2-90, 140, TW/2+90, 320], fill=CREAM)
+        d.text((TW/2, 230), str(i+1), font=_font("sans.ttf", 120, 800), fill=INK, anchor="mm")
+        pi = out_prefix + f"-{i+1}.jpg"; im.save(pi, "JPEG", quality=88); outs.append(pi)
+    return outs
